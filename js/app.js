@@ -686,6 +686,19 @@ function hiloAjeno(b) {
   return `<div class="hilo"><div class="hilo-meta"><span>${esc(USUARIOS[b.usuario] || b.usuario)} · ${esc(mayusc(b.tipo))} · ${fmtFecha(b.fecha)}</span><span class="etiqueta neutra">${esc(b.estado)}</span></div>
     <div class="burbuja yo" style="white-space:pre-line">${esc(b.texto)}</div></div>`;
 }
+// Resumen de una sesión terminada, para el entrenador (va al Buzón como tipo "sesión").
+function resumenSesion(se, ses) {
+  const pl = plan().sesiones.find(x => x.nombre === se.nombre);
+  const lineas = se.ejercicios.map(e => {
+    const ss = S.series.filter(s => s.sesion_id === se.id && s.ejercicio_id === e.id);
+    if (!ss.length) return `${e.nombre}: no hecho`;
+    const dol = ss.filter(s => s.dolor === 'sí').map(s => s.zona || 'sin zona');
+    return `${e.nombre}: ${ss.map(s => `${fmt(num(s.peso))}×${num(s.reps)}`).join(', ')} · RIR ${ss.map(s => num(s.rir)).join('/')}`
+      + ` (plan ${e.series}×${e.reps[0]}–${e.reps[1]}, RIR ${e.rir})${dol.length ? ` · dolor: ${[...new Set(dol)].join(', ')}` : ''}`;
+  });
+  return [`${se.nombre}`, `Duración: ${ses.duracion_min} min${pl && pl.duracionMin ? ` (plan ~${pl.duracionMin})` : ''} · Sensación: ${ses.sensacion ? ses.sensacion + '/5' : 'sin marcar'}`,
+    ...lineas, `Comentario: ${String(ses.comentario || '').trim() || 'sin comentario'}`].join('\n');
+}
 function vBuzon() {
   const l = [...S.buzon]; // cronológico: la más vieja arriba, la más nueva abajo
   const aj = consultasAjenas();
@@ -886,6 +899,9 @@ const ACC = {
     S.sesiones.push(ses);
     enviar('sesion', ses);
     enviar('series', { series: S.series.filter(s => s.sesion_id === se.id) });
+    // El entrenador recibe cada sesión en el Buzón: cargas, sensación, dolor y comentario.
+    const b = { fecha: ahora(), usuario: S.usuario, tipo: 'sesión', texto: resumenSesion(se, ses), estado: 'pendiente', leida: 'no', respuesta: '' };
+    S.buzon.push(b); enviar('buzon', { fecha: b.fecha, tipo: b.tipo, texto: b.texto });
     S.sesion = null; UI.panel = null; ACC.tempFin(); ir('hoy');
   },
   evaluar: () => {
