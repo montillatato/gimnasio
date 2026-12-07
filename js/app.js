@@ -961,6 +961,22 @@ document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-acc]');
   if (el && ACC[el.dataset.acc]) ACC[el.dataset.acc](el);
 });
+// iPhone con la app en la pantalla de inicio: al cerrar el teclado, iOS puede dejar la barra inferior
+// y el temporizador a mitad de pantalla (los ubica como si el teclado siguiera abierto).
+// Un movimiento mínimo de la página lo obliga a recalcular la posición.
+function reacomodarFijos() {
+  [120, 400, 900].forEach(ms => setTimeout(() => {
+    const a = document.activeElement;
+    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return; // el teclado sigue abierto
+    const y = window.scrollY;
+    window.scrollTo(0, y + 1);
+    requestAnimationFrame(() => window.scrollTo(0, y));
+  }, ms));
+}
+document.addEventListener('focusout', reacomodarFijos);
+window.addEventListener('pageshow', reacomodarFijos);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) reacomodarFijos(); });
+if (window.visualViewport) window.visualViewport.addEventListener('resize', reacomodarFijos);
 document.addEventListener('input', (ev) => {
   const el = ev.target;
   if (el.dataset && el.dataset.in) se_entrada[el.dataset.id][el.dataset.in] = el.value;
