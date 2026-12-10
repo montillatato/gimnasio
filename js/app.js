@@ -975,7 +975,8 @@ function reacomodarFijos() {
 }
 document.addEventListener('focusout', reacomodarFijos);
 window.addEventListener('pageshow', reacomodarFijos);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) reacomodarFijos(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { reacomodarFijos(); if (S.cola.length) vaciarCola(); } });
+window.addEventListener('online', () => { if (S.cola.length) vaciarCola(); }); // reintenta lo que quedó sin enviar al volver la conexión
 if (window.visualViewport) window.visualViewport.addEventListener('resize', reacomodarFijos);
 document.addEventListener('input', (ev) => {
   const el = ev.target;
